@@ -1,0 +1,30 @@
+Phần 1 – Phân tích
+Vì sao vẫn bị CANCELLED khi lỗi ở bước “Hoàn kho”?
+
+Luồng hiện tại:
+
+openSession() (không có transaction → auto-commit ngầm)
+Lấy Order
+order.setStatus("CANCELLED")
+session.update(order)
+→ Hibernate có thể flush ngay xuống DB
+Sang bước hoàn kho:
+order.getProductId() bị null → lỗi
+Bắt exception → không rollback
+Kết quả
+Trạng thái đơn hàng đã bị đổi thành "CANCELLED"
+Nhưng:
+Kho chưa được hoàn
+Hoặc lỗi giữa chừng
+Thiệt hại thực tế
+Sai lệch tồn kho (stock bị thiếu)
+Mất cân đối dữ liệu:
+Hệ thống nghĩ hàng đã trả lại
+Nhưng kho thực tế không tăng
+Ảnh hưởng:
+Báo cáo sai
+Bán thiếu hàng
+Lỗi chuỗi cung ứng
+Nguyên nhân cốt lõi
+Không có Transaction ⇒ các lệnh chạy rời rạc
+Không có rollback() ⇒ không thể hoàn tác

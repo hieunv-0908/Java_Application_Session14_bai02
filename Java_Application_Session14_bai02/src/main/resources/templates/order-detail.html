@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết Đơn hàng - Inventory Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-warehouse"></i> Inventory Management
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">
+                    <i class="fas fa-home"></i> Đơn hàng
+                </a>
+                <a class="nav-link" href="/products">
+                    <i class="fas fa-box"></i> Sản phẩm
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2><i class="fas fa-eye"></i> Chi tiết Đơn hàng</h2>
+                <p class="text-muted">Xem thông tin chi tiết đơn hàng và trạng thái kho</p>
+            </div>
+        </div>
+
+        <!-- Order Details -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-receipt"></i> Thông tin Đơn hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Mã đơn hàng:</strong></td>
+                                <td th:text="'#' + ${order.id}">#001</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Trạng thái:</strong></td>
+                                <td>
+                                    <span class="badge" 
+                                          th:class="'badge ' + (${order.status == 'PENDING'} ? 'bg-warning text-dark' : 'bg-danger')"
+                                          th:text="${order.status}">
+                                        PENDING
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Số lượng:</strong></td>
+                                <td th:text="${order.quantity}">5</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ngày tạo:</strong></td>
+                                <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm:ss')}">24/04/2026 06:00:00</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cập nhật lần cuối:</strong></td>
+                                <td th:text="${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm:ss')}">24/04/2026 06:00:00</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-box"></i> Thông tin Sản phẩm</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Mã sản phẩm:</strong></td>
+                                <td th:text="${product.id}">P001</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tên sản phẩm:</strong></td>
+                                <td th:text="${product.name}">Laptop Dell XPS</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Mô tả:</strong></td>
+                                <td th:text="${product.description}">Laptop cao cấp</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Giá:</strong></td>
+                                <td th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">25,000,000 VNĐ</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tồn kho hiện tại:</strong></td>
+                                <td>
+                                    <span th:class="${product.stock < 10 ? 'text-danger fw-bold' : 'text-success'}" 
+                                          th:text="${product.stock}">
+                                        95
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Information -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card" th:if="${order.status == 'PENDING'}">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Hủy Đơn hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <p>Nếu bạn hủy đơn hàng này, hệ thống sẽ thực hiện các thao tác sau trong một transaction:</p>
+                                <ol>
+                                    <li>Đổi trạng thái đơn hàng từ <span class="badge bg-warning text-dark">PENDING</span> thành <span class="badge bg-danger">CANCELLED</span></li>
+                                    <li>Hoàn trả <strong th:text="${order.quantity}">5</strong> sản phẩm vào kho</li>
+                                    <li>Tồn kho sẽ thay đổi từ <span th:text="${product.stock - order.quantity}">90</span> thành <span th:text="${product.stock}">95</span></li>
+                                </ol>
+                                <div class="alert alert-info">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <strong>Transaction Safety:</strong> Cả 2 thao tác phải thành công cùng nhau. Nếu có lỗi, hệ thống sẽ tự động rollback và không có dữ liệu nào bị thay đổi.
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <form th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post">
+                                    <button type="button" class="btn btn-danger" onclick="confirmCancel(this.form)">
+                                        <i class="fas fa-times"></i> Hủy Đơn hàng
+                                    </button>
+                                    <a href="/" class="btn btn-secondary d-block mt-2">
+                                        <i class="fas fa-arrow-left"></i> Quay lại
+                                    </a>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" th:if="${order.status == 'CANCELLED'}">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0"><i class="fas fa-check"></i> Đơn hàng đã được hủy</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0">
+                            <i class="fas fa-info-circle"></i>
+                            Đơn hàng này đã được hủy và sản phẩm đã được hoàn trả vào kho thành công.
+                        </p>
+                        <a href="/" class="btn btn-primary mt-3">
+                            <i class="fas fa-arrow-left"></i> Quay lại danh sách
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-3">
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Inventory Management System - Spring Boot + Thymeleaf + Hibernate</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function confirmCancel(form) {
+            if (confirm('Bạn có chắc chắn muốn hủy đơn hàng #' + form.querySelector('[name="_method"]').value + '?\n\nHệ thống sẽ:\n1. Đổi trạng thái đơn hàng thành CANCELLED\n2. Hoàn trả sản phẩm về kho\n\nToàn bộ quy trình sẽ được thực hiện trong một transaction để đảm bảo tính toàn vẹn dữ liệu.')) {
+                form.submit();
+            }
+        }
+    </script>
+</body>
+</html>

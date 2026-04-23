@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Kho hàng - Inventory Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .status-pending {
+            background-color: #ffc107;
+            color: #000;
+        }
+        .status-cancelled {
+            background-color: #dc3545;
+            color: #fff;
+        }
+        .stock-low {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .stock-normal {
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-warehouse"></i> Inventory Management
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">
+                    <i class="fas fa-home"></i> Đơn hàng
+                </a>
+                <a class="nav-link" href="/products">
+                    <i class="fas fa-box"></i> Sản phẩm
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Alert Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2><i class="fas fa-list"></i> Danh sách Đơn hàng</h2>
+                <p class="text-muted">Quản lý đơn hàng và hoàn kho khi hủy đơn</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="/orders/new" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Tạo đơn hàng mới
+                </a>
+            </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Sản phẩm</th>
+                                <th>Số lượng</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày tạo</th>
+                                <th>Cập nhật</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(orders)}">
+                                <td colspan="7" class="text-center text-muted">
+                                    <i class="fas fa-inbox"></i> Không có đơn hàng nào
+                                </td>
+                            </tr>
+                            <tr th:each="order : ${orders}">
+                                <td th:text="${order.id}">#001</td>
+                                <td>
+                                    <span th:text="'ID: ' + ${order.productId}"></span>
+                                </td>
+                                <td th:text="${order.quantity}">5</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:class="'badge ' + (${order.status == 'PENDING'} ? 'bg-warning text-dark' : 'bg-danger')"
+                                          th:text="${order.status}">
+                                        PENDING
+                                    </span>
+                                </td>
+                                <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">24/04/2026 06:00</td>
+                                <td th:text="${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm')}">24/04/2026 06:00</td>
+                                <td>
+                                    <a th:href="@{/orders/{id}(id=${order.id})}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i> Xem
+                                    </a>
+                                    <button th:if="${order.status == 'PENDING'}" 
+                                            th:onclick="'cancelOrder(' + ${order.id} + ')'"
+                                            class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times"></i> Hủy
+                                    </button>
+                                    <span th:if="${order.status == 'CANCELLED'}" class="text-muted">
+                                        <i class="fas fa-check"></i> Đã hủy
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Demo Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-info-circle"></i> Demo Transaction Management
+                        </h5>
+                        <p class="card-text">
+                            Hệ thống demo việc quản lý transaction khi hủy đơn hàng:
+                        </p>
+                        <ul class="mb-0">
+                            <li><strong>Bước 1:</strong> Cập nhật trạng thái đơn hàng thành "CANCELLED"</li>
+                            <li><strong>Bước 2:</strong> Hoàn trả số lượng sản phẩm vào kho</li>
+                            <li><strong>Atomic Operation:</strong> Cả 2 bước phải thành công hoặc thất bại cùng nhau</li>
+                            <li><strong>Rollback:</strong> Nếu có lỗi, hệ thống sẽ rollback toàn bộ giao dịch</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-3">
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Inventory Management System - Spring Boot + Thymeleaf + Hibernate</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function cancelOrder(orderId) {
+            if (confirm('Bạn có chắc chắn muốn hủy đơn hàng #' + orderId + '?\nHệ thống sẽ hoàn trả sản phẩm về kho.')) {
+                fetch('/orders/' + orderId + '/cancel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                }).then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Có lỗi xảy ra khi hủy đơn hàng!');
+                    }
+                }).catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra khi hủy đơn hàng!');
+                });
+            }
+        }
+    </script>
+</body>
+</html>

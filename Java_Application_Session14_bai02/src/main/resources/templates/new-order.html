@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo Đơn hàng Mới - Inventory Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-warehouse"></i> Inventory Management
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">
+                    <i class="fas fa-home"></i> Đơn hàng
+                </a>
+                <a class="nav-link" href="/products">
+                    <i class="fas fa-box"></i> Sản phẩm
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Alert Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2><i class="fas fa-plus"></i> Tạo Đơn hàng Mới</h2>
+                <p class="text-muted">Nhập thông tin để tạo đơn hàng mới</p>
+            </div>
+        </div>
+
+        <!-- Order Form -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="@{/orders}" th:object="${order}" method="post">
+                            <div class="mb-3">
+                                <label for="productId" class="form-label">Sản phẩm</label>
+                                <select class="form-select" id="productId" th:field="*{productId}" required>
+                                    <option value="">-- Chọn sản phẩm --</option>
+                                    <option th:each="product : ${products}" 
+                                            th:value="${product.id}"
+                                            th:text="${product.name + ' (Stock: ' + product.stock + ') - ' + product.price + ' VNĐ'}">
+                                        Laptop Dell XPS (Stock: 10) - 25,000,000 VNĐ
+                                    </option>
+                                </select>
+                                <div class="form-text">Chọn sản phẩm từ danh sách có sẵn</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Số lượng</label>
+                                <input type="number" class="form-control" id="quantity" 
+                                       th:field="*{quantity}" min="1" required>
+                                <div class="form-text">Nhập số lượng sản phẩm cần mua</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>Lưu ý:</strong> Hệ thống sẽ tự động kiểm tra tồn kho và trừ số lượng khi tạo đơn hàng.
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Tạo đơn hàng
+                                </button>
+                                <a href="/" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left"></i> Quay lại
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6><i class="fas fa-info-circle"></i> Thông tin Transaction</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted">
+                            Khi tạo đơn hàng, hệ thống sẽ thực hiện các bước sau trong một transaction:
+                        </p>
+                        <ol class="small">
+                            <li>Kiểm tra sản phẩm tồn tại</li>
+                            <li>Kiểm tra số lượng tồn kho</li>
+                            <li>Tạo đơn hàng mới với trạng thái PENDING</li>
+                            <li>Trừ số lượng sản phẩm trong kho</li>
+                            <li>Commit transaction nếu tất cả thành công</li>
+                        </ol>
+                        <div class="alert alert-warning mt-3">
+                            <small>
+                                <strong>Nếu có lỗi ở bất kỳ bước nào:</strong><br>
+                                • Toàn bộ transaction sẽ được rollback<br>
+                                • Không có dữ liệu nào được thay đổi<br>
+                                • Đảm bảo tính toàn vẹn dữ liệu
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-3">
+        <div class="container text-center">
+            <p class="mb-0">© 2026 Inventory Management System - Spring Boot + Thymeleaf + Hibernate</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
